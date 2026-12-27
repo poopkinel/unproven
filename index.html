@@ -125,7 +125,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-
 #pause{width:44px;height:44px}#net{height:44px;border-radius:22px}
 #ov .keys button{height:44px}#saybox button{min-height:44px}
 #bn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ov details.les{margin:4px 0}
+#ov details.les{margin:4px 0;scroll-margin-bottom:76px}
 #ov details.les summary{min-height:44px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--gold);cursor:pointer;list-style:none}
 #ov details.les summary::-webkit-details-marker{display:none}
 #ov details.les summary::before{content:"▸"}#ov details.les[open] summary::before{content:"▾"}
@@ -2003,7 +2003,7 @@ function refresh(){
   if(e){const sk=SKILLS[e.lvl-1];$('ward').innerHTML=`<div class="qh"><span>Ward · too strong</span></div><div class="ql p" style="color:#ff9aa0">Back away: it attacks if you stay close</div><div class="ql p">Needs <b>${esc(sk.name)}</b> (level ${sk.lv})</div><div class="ql p hn">Fight creatures at your level, or see ${esc(keeper())}</div>`}
   else{const z=Zg(),tot=z.hi-z.lo+1,got=clamp(G.lvl-z.lo+1,0,tot),nx=G.lvl<z.hi&&G.lvl>=z.lo-1?SKILLS[G.lvl]:null;$('ward').innerHTML=`<div class="qh"><span>Quests</span><span class="qr">Level ${G.lvl}</span></div><div class="qt"><i class="qi">?</i>[${z.lo}] ${esc(z.quest)}</div>`+
    (nx?`<div class="ql p">Break wards for XP, or craft tactics with ${esc(keeper())}</div><div class="ql p ok">${got}/${tot} tactics here · next: ${esc(nx.name)}</div>`
-     :`<div class="ql p ok">${tot}/${tot} tactics here learned</div><div class="ql p">Go north through the stone gate and face ${esc(BOSSES[z.boss].short)}</div>`)}
+     :`<div class="ql p ok">${tot}/${tot} tactics here learned</div><div class="ql p">${[PROG.won,PROG.won2,PROG.won3,PROG.won4,PROG.won5][ZI]?`${esc(BOSSES[z.boss].short)} has fallen. The gate north stays open for a rematch`:`Go north through the stone gate and face ${esc(BOSSES[z.boss].short)}`}</div>`)} // once the guardian has fallen, do not send the hunter to it as if new (a returning hunter, or one who used the cheat)
   $('abar').innerHTML=SKILLS.filter(s=>s.lv>=Zg().lo&&s.lv<=Zg().hi).map(s=>`<div class="chip${has(s.id)?' got':''}"><span class="tx">${esc(s.name)}</span><span class="kd">${has(s.id)?'learned':'level '+s.lv}</span></div>`).join('');G.tiles=false;
  }
  $('abar').classList.toggle('c7',$('abar').children.length>6); // seven overview chips: two even rows, or one row on a landscape phone
@@ -2302,7 +2302,8 @@ function bookUndo(){const h=BK.hist.pop();if(!h)return;BK.st=h.st;BK.map=h.map;B
 function openBook(){
  if(G.mode!=='play'||Math.hypot(G.x-NPC.x,G.z-NPC.z)>5.5)return;
  if(G.lvl>=Zg().hi){G.mode='card';const z=Zg(),pg=SKILLS.filter(s=>s.lv>=z.lo&&s.lv<=z.hi); // every page stays readable: a hunter who skipped ahead (the cheat) never saw these lessons
-  show(`<h1>${esc(NPC.name)}</h1><p>“Every page of this book is yours already. Read any of them again, then go north: the gate will open for you.”</p>${pg.map(s=>`<details class="les"><summary><code>${esc(s.name)}</code></summary><p class="sm">${sayH(s.say)}</p></details>`).join('')}<button type="button" class="go" data-go="resume">Close the book</button>`);return}
+  const bs=BOSSES[z.boss].short,beat=[PROG.won,PROG.won2,PROG.won3,PROG.won4,PROG.won5][ZI]; // the gate is already open at this level: say so, and offer a rematch once its guardian has fallen
+  show(`<h1>${esc(NPC.name)}</h1><p>“Every page of this book is yours already. Read any of them again${beat?`. The gate to the north stays open if you want to face ${esc(bs)} again.”`:`, then go north: the gate stands open, and ${esc(bs)} waits behind it.”`}</p>${pg.map(s=>`<details class="les"><summary><code>${esc(s.name)}</code></summary><p class="sm">${sayH(s.say)}</p></details>`).join('')}<button type="button" class="go" data-go="resume">Close the book</button>`);return}
  const sk=SKILLS[G.lvl],pool=WARDS.filter(w=>w.lvl===sk.lv&&w.path.some(t=>skillOf(t)===sk.id&&(sk.id!=='rw'||/^rw /.test(t))));
  BK={sk,w:rndp(pool.length?pool:WARDS.filter(w=>w.lvl===sk.lv)),st:'s0',map:{},lines:[],hist:[],msg:'Type one tactic line, then press Cast.',cls:'',done:false};G.mode='book';drawBook('')}
 function drawBook(val){const w=BK.w,st=w.states[BK.st],g=st.goals[0],inv=bookNames();
@@ -2999,8 +3000,8 @@ ${zoneOpen(1)||ZI?`<li>The <b>waystone</b> near the start of ${Zg().place} takes
 function mapCard(){if(G.mode!=='play')return;G.mode='card';
  show(`<h1>The waystone</h1><p class="sm">Each land teaches its own part of proving. You keep your level and tactics when you travel.</p><div class="zones">`+ZG.map((z,i)=>{const op=zoneOpen(i);return`<div class="zone${i===ZI?' here':''}${op?'':' locked'}"><b>${esc(z.name)}</b><span>Levels ${z.lo}–${z.hi} · ${esc(z.topic)}</span>${i===ZI?'<em>You are here</em>':op?`<button type="button" class="go" data-go="travel" data-z="${i}">Travel</button>`:`<em>${esc(z.lock||'')}</em>`}</div>`}).join('')+
  `</div><button type="button" class="go alt stay" data-go="resume">Stay here</button>`,'map');const here=document.querySelector('#ov .zone.here');if(here&&here.scrollIntoView)here.scrollIntoView({block:'nearest'})} // on a short portrait phone the current land can start below the fold
-function travel(zi){zi=zi|0;if(!ZG[zi]||!zoneOpen(zi))return;tlCloseAll('left');G.mode='travel';G.cast=G.act=G.roll=null;
- show(`<h1>${esc(ZG[zi].name)}</h1><p>The waystone hums, and the path opens.</p>`);
+function travel(zi,msg){zi=zi|0;if(!ZG[zi]||!zoneOpen(zi))return;tlCloseAll('left');G.mode='travel';G.cast=G.act=G.roll=null;
+ show(`<h1>${esc(ZG[zi].name)}</h1><p>${msg||'The waystone hums, and the path opens.'}</p>`);
  setTimeout(()=>{try{save();NPC=ZG[zi].npc;BOSS=BOSSES[ZG[zi].boss].d;buildWorld(zi);NET.ps.clear();save();start();if(NET.room)try{netPeers(NET.room.peers())}catch(_){}}
   catch(err){G.mode='over';show('<h1>The Unproven</h1><p>The path could not be opened on this device. Reload the page to continue.</p><pre>'+esc(String(err&&err.message||err).split('\n')[0])+'</pre>')}},60)}
 /* start over: erase every flag (boss wins and open lands too) and go back to the grove at level 1 */
@@ -3047,9 +3048,9 @@ function loseScreen(){G.mode='over';const e=G.E,l=usable(e)?L():null;show(`<h1>$
 /* a cheat for trying the late game: five taps on the XP bar within 4 s offer a jump to the last level (every land open, the gate to Janus unsealed). The teacher view notes it. */
 let OVQ=0; // overlay buttons ignore clicks until this time: the click that follows the fifth tap on the XP bar lands on whatever the new card put under the finger
 function cheatCard(){if(G.mode!=='play')return;G.mode='pause';OVQ=performance.now()+500;show(`<h1>Cheat</h1><p>Jump to <b>level ${MAXLV}</b> in ${esc(zname(ZG[ZG.length-1]))}? Every land opens, and the gate to ${esc(BOSSES[ZG[ZG.length-1].boss].short)} is unsealed. This replaces your current level.</p><button type="button" class="go" data-go="cheat">Go to the last level</button><button type="button" class="go alt" data-go="resume">Cancel</button>`)}
-function cheat(){const last=ZG.length-1;Object.assign(PROG,{won:1,st:1,won2:1,won3:1,won4:1});G.lvl=MAXLV;G.xp=0;const st=tlStats();st.cheat=Date.now();tlSave();tlLevel();save();BK=null;travel(last);log(`Cheat: level ${MAXLV}.`,'warn')}
+function cheat(){const last=ZG.length-1;Object.assign(PROG,{won:1,st:1,won2:1,won3:1,won4:1});G.lvl=MAXLV;G.xp=0;const st=tlStats();st.cheat=Date.now();tlSave();tlLevel();save();BK=null;travel(last,`You skip ahead to level ${MAXLV}.`)}
 function pause(){if(G.mode!=='play')return;G.mode='pause';show(`<h1>Paused</h1>${HOW()}<button type="button" class="go" data-go="resume">Back to ${Zg().place}</button>`)}
-function start(){reset();G.mode='play';hide();log(G.lvl>=Zg().hi?`You hold every tactic of ${esc(zname())}. The stone gate lies to the north.`:ZI>0&&G.lvl===Zg().lo?Zg().first:G.lvl===1?'Use a lit tactic tile that proves the goal after ⊢ (top left).':`Break wards of creatures up to level ${G.lvl} for XP, or craft a tactic with ${esc(keeper())}.`,'',9);if(G.lvl===1)G.tip1=1}
+function start(){reset();G.mode='play';hide();log(G.lvl>=Zg().hi?`You hold every tactic of ${esc(zname())}. ${esc(keeper())}'s book keeps the lessons; the gate lies north.`:ZI>0&&G.lvl===Zg().lo?Zg().first:G.lvl===1?'Use a lit tactic tile that proves the goal after ⊢ (top left).':`Break wards of creatures up to level ${G.lvl} for XP, or craft a tactic with ${esc(keeper())}.`,'',9);if(G.lvl===1)G.tip1=1}
 function nope(s,bar){if(G.nopeT>0)return;G.nopeT=.8;float(heroTop(),s,'#e8e0c8');if(bar){const b=$(bar);b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}} // a refused roll or potion: a short word beside the hero, at most every 0.8 s
 function potion(){if(G.mode!=='play')return;if(!G.pots){nope('NO POTIONS');return}if(G.hp>=100){nope('FULL HEALTH','php');return}{G.pots--;G.hp=Math.min(100,G.hp+45);float(heroTop(),'+45','#a6e35a');burst(14,[G.x,1.2,G.z],2.5,[[.65,.9,.35],[.85,1,.6]],.2,.8,3);hud()}}
 function toggleLock(){cam.lock=!cam.lock;cam.off=0;const b=$('lock');b.classList.toggle('on',cam.lock);b.innerHTML='Lock<br>'+(cam.lock?'on':'off')}
@@ -3082,6 +3083,7 @@ function bind(){
  $('ov').addEventListener('focusin',e=>{if(e.target.id==='bin')setTimeout(()=>{const g=$('bgoal');if(g&&!$('ov').hidden)g.scrollIntoView({block:'nearest'})},350)});
  $('ov').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='bin'){e.preventDefault();cast()}});
  for(const ty of['scroll','toggle'])$('ov').addEventListener(ty,()=>{if(BK)seekGoal()},true); // neither bubbles: listen in the capture phase
+ $('ov').addEventListener('toggle',e=>{const d=e.target;if(G.mode!=='book'&&d.matches&&d.matches('details.les')&&d.open)d.scrollIntoView({block:'nearest'})},true); // an opened page low on a short screen comes up above the sticky button (scroll-margin in head.html)
  for(const ty of['pointerdown','mousedown'])$('ov').addEventListener(ty,e=>{if(e.target.closest('[data-ins],[data-go=cast],[data-go=seek]'))e.preventDefault()});
  tap($('roll'),startRoll);tap($('pot'),potion);tap($('lock'),toggleLock);tap($('pause'),pause);
  tap($('abar'),e=>{const b=e.target.closest('.ab');if(b)use(+b.dataset.i)});
