@@ -1195,8 +1195,8 @@ const INTRO=(()=>{
   {secs:7,text:'Each page has a goal.\nType the line that proves it.',page:{rise:.5,from:1,hyps:[['hq','Q'],['h','P']],goal:'Q',steps:[{at:3.6,line:'exact h',bad:3}]}},
   {secs:6.2,text:'A wrong line costs nothing.\nGo on until no goal is left.',join:1,page:{hyps:[['hq','Q'],['h','P']],goal:'Q',steps:[{at:1,line:'exact hq',goal:''}]}},
   {secs:5.2,text:'Press Craft, and the new tactic\nis yours in every fight.',tile:{text:'?',at:[.5,.32],from:.9}}];
- /* the opening's five scenes; #intro-short plays three of them */
- const STORY_BEATS={truth:{secs:5.2,text:'Every truth in this grove once stood on a proof.'},forgotten:{secs:6.4,text:'The proofs were forgotten. What nobody proves now has gone rogue.'},ward:{secs:7,text:'Steel glances off. Each hides behind a ward: a goal to prove.'},hunter:{secs:5.6,text:'You are the hunter who answers with proof.'},north:{secs:6.8,text:'North, past the stone gate, sleeps Chiroptarachne, the Unproven.'}},CUTS={full:['truth','forgotten','ward','hunter','north'],short:['forgotten','hunter','north']};
+ /* the opening's scenes; #intro-short plays three of them. as and t0: the sword and the ward lines are one shot, and the second starts t0 seconds into it */
+ const STORY_BEATS={truth:{secs:5.2,text:'Every truth in this grove once had a proof.'},forgotten:{secs:6.4,text:'The proofs were forgotten. What nobody proves now has gone rogue.'},sword:{secs:3.7,as:'ward',text:'Swords bounce off the creatures here.'},ward:{secs:5.6,t0:3.7,join:1,text:'Each hides behind a ward: a shield that only a proof can break.'},hunter:{secs:6.6,text:'You are the hunter who answers with proof.'},north:{secs:6.8,text:'North, past the stone gate, sleeps Chiroptarachne, the Unproven.'}},CUTS={full:['truth','forgotten','sword','ward','hunter','north'],short:['forgotten','hunter','north']};
  const cut=(n,o={})=>{if(n==='craft')return[{secs:o.secs,text:'',line:o.line,mute:1,layers:[],id:n}];if(o.stage&&n!=='book')return(CUTS[n]||CUTS.full).map(id=>({...STORY_BEATS[id],id,layers:[]}));if(n!=='book')return A?(A.cuts[n]||A.cuts[A.cut]).map(id=>A.beats[id]):[];const put=s=>s.replace(/\{(\w+)\}/g,(m,k)=>o.say&&o.say[k]!=null?o.say[k]:m);
   return BOOK.map(b=>({...b,text:put(b.text),layers:[],...(b.tile?{tile:{...b.tile,text:put(b.tile.text)}}:{})}))};
  const UI='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',CPS=11;
@@ -1257,7 +1257,7 @@ const INTRO=(()=>{
   for(let k=0;k<n;k++){c.beginPath();c.arc(W/2+(k-(n-1)/2)*16,H-26,k===i?4:2.8,0,TAU);c.fillStyle=k===i?'#f2c14e':'rgba(248,236,210,.45)';c.fill()}
   if(hint>0){c.globalAlpha=hint*.8;c.font='500 12.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';c.textAlign='right';c.fillStyle='#f8ecd2';c.fillText('Tap for next',W-16,H-22)}c.restore();return{lines:L,top:top-f,bot}}
  /* the whole frame: scene i at time t, dipping through plum between scenes */
- function draw(c,W,H,B,ims,i,t,still,hint,paint,held){const b=B[i],next=B[i+1]&&B[i+1].join;if(ims)scene(c,W,H,b,ims[i],t,still);else{over(c,W,H,b,t,still);if(paint)paint(c,W,H,i,t,still,b.id,b.secs);if(held&&!i&&t<FADE*2){c.fillStyle=`rgba(27,13,32,${1-sm(t/(FADE*2))})`;c.fillRect(0,0,W,H)}}if(b.mute)return null;const r=words(c,W,H,b.text,still||held&&!i?1:Math.min(sm((t-.35)/.6),next?1-sm((t-b.secs+.35)/.35):1),i,B.length,hint);if(!ims&&b.page)page(c,W,H,b.page,t,still);
+ function draw(c,W,H,B,ims,i,t,still,hint,paint,held){const b=B[i],next=B[i+1]&&B[i+1].join;if(ims)scene(c,W,H,b,ims[i],t,still);else{over(c,W,H,b,t,still);if(paint)paint(c,W,H,i,t+(b.t0||0),still,b.as||b.id,b.secs);if(held&&!i&&t<FADE*2){c.fillStyle=`rgba(27,13,32,${1-sm(t/(FADE*2))})`;c.fillRect(0,0,W,H)}}if(b.mute)return null;const r=words(c,W,H,b.text,still||held&&!i?1:Math.min(sm((t-.35)/.6),next?1-sm((t-b.secs+.35)/.35):1),i,B.length,hint);if(!ims&&b.page)page(c,W,H,b.page,t,still);
   const dip=Math.max(b.join||held&&!i?0:1-sm(t/FADE),next?0:sm((t-(b.secs-FADE))/FADE));if(dip>0){c.globalAlpha=dip;c.fillStyle='#1b0d20';c.fillRect(0,0,W,H);c.globalAlpha=1}return r}
  let on=false,quit=null,shot=null;
  const told={},key4=n=>n==='craft'?'craft':n==='book'?'unproven-book':'unproven-intro',seen=n=>{const k=key4(n);if(told[k])return true;try{return!!localStorage.getItem(k)}catch(_){return false}},mark=n=>{if(n==='craft')return;const k=key4(n);told[k]=1;try{localStorage.setItem(k,'1')}catch(_){}}; // told: where storage is blocked, once per visit
@@ -1276,7 +1276,7 @@ const INTRO=(()=>{
   const step=ts=>{if(!live)return;raf=requestAnimationFrame(step);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(ready<=i)return;if(o.wait&&o.wait()){if(i||t)return;held+=dt;c.globalAlpha=1;c.fillStyle='#1b0d20';c.fillRect(0,0,W,H);words(c,W,H,B[0].text,1,0,B.length,0);if(held>15)end();return} // the grove is still being built: the first line stands on the dark screen until it can be seen
    // a late picture holds the dark screen; building the 3D world cannot make the story skip ahead
    t+=dt;if(t>=B[i].secs){if(i+1>=B.length){end(true);return}go()}draw(c,W,H,B,live3?null:ims,i,t,still,i===0?sm((t-1.6)/.6):0,o.paint,held>0)};
-  quit=()=>end();shot=live3?dt=>o.stage(i,t,B[i].secs,still,dt,B[i].id):null;el.classList.toggle('live',live3);el.setAttribute('aria-label',name==='book'?'How the spellbook works':name==='craft'?'A new tactic':'Opening story');size();c.fillStyle='#1b0d20';c.fillRect(0,0,W,H);addEventListener('resize',size);el.addEventListener('click',tap);addEventListener('keydown',key,true);try{skip.focus({preventScroll:true})}catch(_){}
+  quit=()=>end();shot=live3?dt=>{const b=B[i];o.stage(i,t+(b.t0||0),b.secs+(b.t0||0),still,dt,b.as||b.id)}:null;el.classList.toggle('live',live3);el.setAttribute('aria-label',name==='book'?'How the spellbook works':name==='craft'?'A new tactic':'Opening story');size();c.fillStyle='#1b0d20';c.fillRect(0,0,W,H);addEventListener('resize',size);el.addEventListener('click',tap);addEventListener('keydown',key,true);try{skip.focus({preventScroll:true})}catch(_){}
   (async()=>{try{for(const b of B){ims.push(await Promise.all(b.layers.map(load)));ready++;if(ready===1)say.textContent=(b.line||b.text).replace('\n',' ')}}catch(_){end()}})(); // a picture that will not open goes straight to the title card
   raf=requestAnimationFrame(step);return true}
  /* the first visit since the cutscene came in starts with it, for new and returning players. #intro (or #intro-short) always shows it; the playthrough tests drive the page with a webdriver and go straight to the title card */
@@ -2501,7 +2501,7 @@ function renderNew(sciss){collectOnce();const e=cam.eye,L=HX.L=LAND_();gl.disabl
  gl.bindFramebuffer(gl.FRAMEBUFFER,HX.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,null,0);gl.viewport(0,0,RW,RH);T_(p,'uD',0,HX.d);T_(p,'uC',1,HX.c);T_(p,'uAO',2,HX.ao);T_(p,'uV',3,HX.v);gl.uniformMatrix4fv(p.u('uIV'),false,IV);gl.uniform2f(p.u('uHp'),1/HX.hw[0],1/HX.hw[1]);gl.uniform2f(p.u('uVp'),1/HX.vw[0],1/HX.vw[1]);gl.uniform1f(p.u('uAOn'),LK.q>1?1:0);quad();
  for(let i=0;i<4;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null)}gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,HX.d,0);
  /* decals, motes and spell light */
- gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);p=HX.pDec;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('uVP'),false,VP);gl.bindVertexArray(HX.vq);for(const[M,col,shape,soft]of DEC){if(soft)continue;gl.uniformMatrix4fv(p.u('uM'),false,M);gl.uniform4fv(p.u('uCol'),col);gl.uniform4fv(p.u('uShape'),shape||[0,1,4,1]);quad()}
+ gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);p=HX.pDec;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('uVP'),false,VP);gl.bindVertexArray(HX.vq);for(const[M,col,shape,soft]of DEC){if(soft)continue;gl.uniformMatrix4fv(p.u('uM'),false,M);gl.uniform4fv(p.u('uCol'),col);gl.uniform4fv(p.u('uShape'),shape||[0,1,4,1]);quad()}if(cam.shot)STORY.bubbles(1);
  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);p=HX.pDyn;gl.useProgram(p.p);const rt=[VIEW[0],VIEW[4],VIEW[8]],up=[VIEW[1],VIEW[5],VIEW[9]];gl.uniformMatrix4fv(p.u('uVP'),false,VP);gl.uniform3fv(p.u('uR'),rt);gl.uniform3fv(p.u('uU'),up);
  if(dynN){gl.bindVertexArray(vaoDyn);gl.bindBuffer(gl.ARRAY_BUFFER,bufDyn);gl.bufferSubData(gl.ARRAY_BUFFER,0,dynData,0,dynN*13);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,dynN)}
  {const n=gfxMotes(e);gl.bindVertexArray(HX.dv);gl.bindBuffer(gl.ARRAY_BUFFER,HX.db);gl.bufferSubData(gl.ARRAY_BUFFER,0,MOTES,0,n*13);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
@@ -2573,8 +2573,22 @@ const STORY=(()=>{
     const r=(i*7+j*13)%10/10,at=(t,h)=>{const dx=EYE[0]-t.x,dz=EYE[2]-t.z,l=Math.hypot(dx,dz);return[t.x+dx/l*t.r,h,t.z+dz/l*t.r]};out.push({i,j,a:at(p.t,2.2+r*4.6),b:at(q.t,2.6+((r*3.7)%1)*4.8),sag:.35+r*.7,r,d:(p.d+q.d)/2})}});
   return out.sort((a,b)=>b.d-a.d).slice(-26)}
  const WR=1.5,wardAt=b=>{const e=cam.shot.eye,l=Math.hypot(e[0]-b.x,e[2]-b.z);return[b.x+(e[0]-b.x)/l*.75,1.95,b.z+(e[2]-b.z)/l*.75]};
- /* a ward: a round pane of light between the creature and whoever looks at it. hot: just struck, gone: breaking, 0 to 1 */
- const ward=(b,a,hot,gone)=>{const p=wardAt(b),e=cam.shot.eye,r=WR*(1+gone*.8),M=q=>mm(M4.t(p[0],p[1],p[2]),M4.ry(Math.atan2(e[0]-p[0],e[2]-p[2])),M4.rx(PI/2),M4.s(q,1,q));a*=1-gone;return[[M(r),[1,.72,.32,(.10+.3*hot)*a],[0,1,4,1]],[M(r),[1,.84,.46,(.8+.2*hot)*a],[.955,1,4,1]],[M(r*.88),[1,.8,.42,.45*a],[.975,1,4,1]]]};
+ /* a ward: a bubble of light around a creature, drawn by both looks after their decals. a: how visible, hit: [x, y, age 0 to 1] of a blow, gone: breaking into cells, 0 to 1 */
+ const ward=(b,a,hit,gone)=>{const p=wardAt(b),e=cam.shot.eye,r=WR*(1+gone*.35);return{M:mm(M4.t(p[0],p[1],p[2]),M4.ry(Math.atan2(e[0]-p[0],e[2]-p[2])),M4.s(r,r,r)),a,hit:hit||[0,0,1],gone:gone||0}};
+ let PU=null;
+ function bubbles(lin){const L=cam.shot&&cam.shot.bub;if(!L||!L.length)return;
+  if(!PU||!gl.isProgram(PU.p))PU=program(`in vec2 aQ;uniform mat4 uVP,uM;out vec2 vQ;void main(){vQ=aQ;gl_Position=uVP*uM*vec4(aQ,0.,1.);}`,`in vec2 vQ;uniform vec4 uHit;uniform vec3 uK;out vec4 o;
+float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+void main(){float r=length(vQ),fw=fwidth(r);if(r>1.)discard;float z=sqrt(1.-r*r),fr=pow(1.-z,1.7);
+ vec2 p=vQ/(.42+.58*z)*3.1,s=vec2(1.,1.7320508),a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b,id=floor((p-g)*4.+.5);vec2 q=abs(g);float e=.5-max(q.x,dot(q,vec2(.5,.8660254))),w=max(fwidth(e),.004);
+ float line=1.-smoothstep(.012,.022+w*1.5,e),n=h1(id);
+ float d=length(vQ-uHit.xy),ring=exp(-pow((d-uHit.z*1.7)*6.,2.))*(1.-uHit.z),core=exp(-d*d*18.)*pow(1.-uHit.z,2.);
+ float keep=1.-smoothstep(n*.75,n*.75+.18,uK.y),fl=uK.y>0.?smoothstep(n*.75-.25,n*.75,uK.y):0.;
+ float spec=exp(-dot(vQ-vec2(-.42,.55),vQ-vec2(-.42,.55))*26.),rim=smoothstep(.965-fw,.985,r)*(1.-smoothstep(1.-fw*1.5,1.,r));
+ float al=(.07+.62*fr+rim*.5+line*(.10+.35*fr+.8*ring+.7*fl)+ring*.35+core*.8+spec*.5+fl*.35)*keep*uK.x;
+ vec3 c=mix(vec3(1.,.68,.24),vec3(1.,.93,.72),clamp(rim+spec+ring*.7+core+fl*.8+line*.3,0.,1.));if(uK.z>.5)c=c*c*(1.05+1.5*(rim+core+fl+ring));
+ o=vec4(c,min(al,1.)*smoothstep(1.,1.-fw*1.5,r));}`,['aQ']);
+  gl.useProgram(PU.p);gl.uniformMatrix4fv(PU.u('uVP'),false,VP);for(const b of L){gl.uniformMatrix4fv(PU.u('uM'),false,b.M);gl.uniform4f(PU.u('uHit'),b.hit[0],b.hit[1],b.hit[2],0);gl.uniform3f(PU.u('uK'),b.a,b.gone,lin?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
  /* one scene, t seconds in */
  function stage(i,t,secs,still,dt,id){if(ZI)return; // the grove is on its way
   if(!k){k={x:G.x,z:G.z,yaw:G.yaw,run:G.run,walk:G.walk,cast:G.cast,act:G.act,rel:G.rel,mobs:G.mobs,fx:G.fx,parts:G.parts,haz:G.haz,E:G.E,tm:G.t,cy:cam.yaw,cp:cam.pitch};G.fx=[];G.parts=[];G.haz=[];G.E=null;TH=threads()}
@@ -2586,20 +2600,24 @@ const STORY=(()=>{
    if(!m){const P=(d,a)=>{const f=Math.atan2(AIM[0]-EYE[0],AIM[2]-EYE[2])+a;return[EYE[0]+Math.sin(f)*d,EYE[2]+Math.cos(f)*d]};m=[['spider',13,-.02,2],['bat',11,.3,2.3],['bat',12.5,-.36,2.6],['spider',17,.24,3],['bat',18,-.13,3.1],['spider',18,-.42,3.3]].map(([ty,d,a,at],j)=>{const[x,z]=P(d+5,a),[x1,z1]=P(d,a),o=mob(ty,x,z,0,j*1.7);return Object.assign(o,{p0:[x,z],p1:[x1,z1],at})});G.mobs=[]}
    G.mobs=m.filter(o=>t>o.at-.9);for(const o of m){const u=still?1:sm(t,o.at-.9,o.at+1.6);o.x=lerp(o.p0[0],o.p1[0],u);o.z=lerp(o.p0[1],o.p1[1],u);o.by=face(o,EYE[0],EYE[2]);o.aggro=u>=1;o.fcol=[.10,.05,.15];o.flash=.2*(1-.85*sm(t,o.at,o.at+1))}}
   else if(id==='ward'){const X=-4,Z=-50,yaw=-.5,s=Math.sin(yaw),c=Math.cos(yaw),P=(f,r,y)=>[X+s*f+c*r,y,Z+c*f-s*r];
-   if(!m){m=[mob('bat',X,Z,0,0)];G.mobs=m}const b=m[0],hit=sm(t,3,4.6);b.by=yaw+PI;b.flash=0;
+   if(!m){m=[mob('bat',X,Z,0,0)];G.mobs=m}const b=m[0],hit=sm(t,3.3,5);b.by=yaw+PI;b.flash=0;
    /* two swings that glance off, each with a step in and a shove back */
    const sw=[[.75,'apply'],[2,'left']];let f=-3.6;for(const[a,kind]of sw){const e=t-a;f+=1.45*sm(e,-.45,.1)-1.45*sm(e,.26,.6);if(e>=0&&e<.5)G.act={k:kind,e,dur:.46,done:true}}if(!sw.some(([a])=>t>=a&&t<a+.5))G.act=null;if(still){f=-2.6;G.act=null}
    const h=P(f,.1,0);G.x=h[0];G.z=h[2];G.yaw=yaw;G.run=sw.some(([a])=>t>a-.45&&t<a)?.7:0;G.walk+=dt*8*(G.run?1:0);
-   sw.forEach(([a],j)=>once('hit'+j,!still&&t>a+.24,()=>{const p=P(-1.25,j?-.2:.15,j?1.5:2.1);G.fx.push({k:'pop',p,e:0,d:.05,cols:[C3.apply,C3.white,GOLD],n:26,up:3})}));
+   sw.forEach(([a],j)=>once('hit'+j,!still&&t>a+.24,()=>{const p=P(-1.25,j?-.2:.15,j?1.5:2.1);G.fx.push({k:'pop',p,e:0,d:.05,cols:[C3.apply,C3.white,GOLD],n:34,up:3})}));
    cam_(mix(P(-7.6,tall?-2.1:-2.9,2.2),P(-6.2,tall?-1.1:-1.9,1.9),q),mix(P(-1.2,.1,1.5),P(0,0,tall?2:1.9),hit));
-   let hot=0;if(!still)for(const h of[.99,2.24])if(t>h)hot=Math.max(hot,1-(t-h)/.5);cam.shot.dec=ward(b,still?1:sm(t,0,.5),hot,0)}
+   /* nobody sees the ward until steel meets it: it flares at each blow, and stays once the story names it */
+   let hb=null,a=still?1:.9*sm(t,3.4,4.3);if(!still)for(const[h,x,y]of[[.97,-.35,.3],[2.22,-.42,-.12]])if(t>h&&t<h+1.1){const e=t-h;hb=[x,y,Math.min(1,e/.75)];a=Math.max(a,1.15*(1-sm(e,.35,1.1)))}cam.shot.bub=[ward(b,a,hb,0)]}
   else if(id==='hunter'){const X=-4,Z=-50,yaw=-.5,s=Math.sin(yaw),c=Math.cos(yaw),P=(f,r,y)=>[X+s*f+c*r,y,Z+c*f-s*r];
-   if(!m){m=[[5.4,0],[7.6,-2.7],[7.9,2.6]].map(([f,r],j)=>{const p=P(f,r,0);return mob('bat',p[0],p[2],yaw+PI,j*2.1)});G.mobs=m}
-   G.x=X;G.z=Z;G.yaw=yaw;light(still?.9:lerp(.3,1,sm(t,1.6,3.6)));const go=2.5;
+   if(!m){m=(tall?[[5.8,-1.7],[10.5,1.5],[12,-5.4]]:[[5.8,-1.6],[8,3.4],[8.8,-5.8]]).map(([f,r],j)=>{const p=P(f,r,0);return Object.assign(mob('bat',p[0],p[2],yaw+PI,j*2.1),{at:2.45+j*.45,say:['1 + 1 = 2','P → P','a = a'][j]})});G.mobs=m}
+   G.x=X;G.z=Z;G.yaw=yaw;light(still?.9:lerp(.3,1,sm(t,1.8,4)));const go=2.1;
    if(still||t<go){G.rel=null;G.cast=t>.5||still?{t:'exact hp',i:-1,e:still?.8:t-.5,dur:9}:null}else{G.cast=null;G.rel=t<go+.42?{e:t-go,dur:.42}:null}
-   once('go',!still&&t>=go,()=>{for(const o of m)G.fx.push({k:'bolt',a:G.tip.slice(),b:[o.x,1.8,o.z],col:C3.exact,e:-.05*o.wt,d:.3});G.fx.push({k:'ring',x:X,z:Z,r0:.5,r1:9,col:C3.exact,e:0,d:.9})});
-   m.forEach((o,j)=>{const at=go+.3+j*.12;once('out'+j,!still&&t>=at,()=>{o.alive=false;o.dieT=0;G.fx.push({k:'pop',p:[o.x,1.8,o.z],e:0,d:.05,cols:[C3.exact,C3.white,GOLD],n:30,up:3});G.fx.push({k:'ring',x:o.x,z:o.z,r0:.3,r1:2.4,col:C3.exact,e:0,d:.5})});if(!o.alive)o.dieT+=dt});
-   cam_(mix(P(-3.6,1.5,1.15),P(-5.6,.9,2.1),q),mix(P(2,.25,2),P(4,0,2.2),q));cam.shot.dec=m.flatMap(o=>o.alive?ward(o,1,0,0):o.dieT<.4?ward(o,1,1,o.dieT/.4):[])}
+   /* the light lands on a ward (at), its claim is proved, the ward breaks into pieces, and then the creature is gone */
+   m.forEach((o,j)=>{once('go'+j,!still&&t>=o.at-.3,()=>G.fx.push({k:'bolt',a:P(1,.25,2.5),b:[o.x,1.95,o.z],col:C3.exact,e:0,d:.3}));
+    once('brk'+j,!still&&t>=o.at+.75,()=>G.fx.push({k:'pop',p:[o.x,1.95,o.z],e:0,d:.05,cols:[C3.white,GOLD,C3.apply],n:30,up:2}));
+    once('out'+j,!still&&t>=o.at+1,()=>{o.alive=false;o.dieT=0;G.fx.push({k:'ring',x:o.x,z:o.z,r0:.3,r1:2.4,col:C3.exact,e:0,d:.5})});if(!o.alive)o.dieT+=dt});
+   cam_(mix(P(-4,-1.6,1.2),P(-5.9,-1.4,2.25),q),mix(P(2,-.7,2),P(4,-.9,2.1),q));
+   cam.shot.bub=m.map(o=>{const e=still?-1:t-o.at;return ward(o,1,e>=0&&e<.75?[0,.1,e/.75]:null,e>.7?Math.min(1,(e-.7)/.55):0)}).filter(b=>b.gone<1).reverse()}
   else if(id==='north'){G.x=0;G.z=GATE_Z-6;const w=still?.9:sm(t,2.9,4.6);light(still?.6:lerp(.75,.5,q));cam_(mix([tall?.6:-2.6,1.7,GATE_Z-(tall?29:16)],[0,2.5,GATE_Z+(tall?4:1)],still?.35:sm(t,.7,secs-.3)),mix([0,4.9,GATE_Z],[0,3.7,0],sm(t,.8,3.6)),{bare:1,boss:1,wake:w});
    once('up',!still&&t>=3.1,()=>{for(const s of[1,-1])G.fx.push({k:'pop',p:[s*3.4,.4,1.5],e:0,d:.05,cols:[[.85,.42,.12],[.95,.66,.22],[.62,.24,.12]],n:16,up:3})})}
   if(!still)stepFx(dt)}
@@ -2617,12 +2635,16 @@ const STORY=(()=>{
     if(g>0){c.strokeStyle=`rgba(255,170,60,${.20*A*g})`;c.lineWidth=wd*6;go(0,end);c.strokeStyle=`rgba(255,196,92,${.42*A*g})`;c.lineWidth=wd*2.6;go(0,end);c.strokeStyle=`rgba(255,240,196,${.95*A*g})`;c.lineWidth=wd;go(0,end)}
     if(gone){c.globalCompositeOperation='source-over';c.strokeStyle=`rgba(150,132,140,${.6*A*sm(e,.1,.7)*(1-.5*sm(e,1.4,3))})`;c.lineWidth=wd*.9;go(0,N)}
     else if(!still&&grow>=1){const v=(t*.32+h.r+j*.21)%1,s=v*N,s0=Math.floor(s),p=P[s0],q=P[Math.min(N,s0+1)];if(p&&q){const x=lerp(p[0],q[0],s-s0),y=lerp(p[1],q[1],s-s0),r=wd*7,gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,246,214,${.95*A})`);gr.addColorStop(.3,`rgba(255,205,110,${.5*A})`);gr.addColorStop(1,'rgba(255,170,60,0)');c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(x-r,y-r,r*2,r*2)}}})}
-  if(id==='ward'&&m){const b=m[0],p=wardAt(b),o=at(p),w=still?1:sm(t,2.7,3.6);if(o){const e=at([p[0]+VIEW[0]*WR,p[1]+VIEW[4]*WR,p[2]+VIEW[8]*WR]),r=Math.hypot(e[0]-o[0],e[1]-o[1]),x=o[0],y=o[1];
-    if(!still)for(const[h,dx,dy]of[[.99,-.45,-.35],[2.24,-.5,.2]]){const hot=t>h?1-(t-h)/.55:0;if(hot<=0)continue;c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.clip();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,240,200,.9)';for(let q=0;q<3;q++){c.globalAlpha=hot*.8;c.lineWidth=r*.022;c.beginPath();c.arc(x+dx*r,y+dy*r,r*(.1+q*.17+(1-hot)*.6),0,TAU);c.stroke()}c.restore()}
-    if(w>0){const f=r*.34,ty=y-r*.63;c.globalAlpha=w;c.font=`700 ${f}px ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace`;c.textAlign='center';c.textBaseline='middle';const tw=c.measureText('⊢ P').width+f*.7;c.fillStyle='rgba(28,12,34,.66)';c.beginPath();c.roundRect(x-tw/2,ty-f*.62,tw,f*1.24,f*.3);c.fill();c.shadowColor='rgba(255,180,70,.9)';c.shadowBlur=f*.4;c.fillStyle='#fff0c4';c.fillText('⊢ P',x,ty)}}}
+  /* the claim a ward carries. Proved, it turns green with a tick, and goes when the ward breaks */
+  if((id==='ward'||id==='hunter')&&m)m.forEach(b=>{const p=wardAt(b),o=at(p);if(!o||!b.alive)return;const e=at([p[0]+VIEW[0]*WR,p[1]+VIEW[4]*WR,p[2]+VIEW[8]*WR]),r=Math.hypot(e[0]-o[0],e[1]-o[1]),T=id==='hunter'&&!still?t-b.at:-1,ok=T>=.1,
+    a=(still?1:id==='ward'?sm(t,4.1,4.9):sm(t,.2,.8))*(T>.75?1-sm(T,.75,1):1);if(a<=0)return;
+   if(id==='hunter'){const x=o[0],h=at([G.x,1.75,G.z]),w=at([G.x+VIEW[0]*.75,1.75+VIEW[4]*.75,G.z+VIEW[8]*.75]);if(h&&w&&Math.abs(x-h[0])<Math.abs(w[0]-h[0])+r*.35)return} // never written across the hunter
+   const f=r*(id==='ward'?.29:.31)*(ok?1+.18*(1-sm(T,.1,.45)):1),y=o[1]-r*(id==='ward'?.6:.55),txt=(ok?'✓ ':'')+(b.say||'1 + 1 = 2');c.globalAlpha=a;c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='middle';
+   c.font=`700 ${f}px ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace`;const w=c.measureText(txt).width+f*1.1,h=f*(id==='ward'?2.35:1.6),x=clamp(o[0],w/2+8,Math.max(w/2+8,W-w/2-8));if(Math.abs(x-o[0])>r*.8)return;c.fillStyle=ok?'rgba(16,52,28,.86)':'rgba(28,12,34,.8)';c.strokeStyle=ok?'#9be27a':'rgba(255,206,112,.9)';c.lineWidth=Math.max(1,f*.07);c.beginPath();c.roundRect?c.roundRect(x-w/2,y-h/2,w,h,f*.35):c.rect(x-w/2,y-h/2,w,h);c.fill();c.stroke();
+   if(id==='ward'){c.fillStyle='#fff0c4';c.fillText(txt,x,y+f*.38);c.font=`600 ${Math.max(10,f*.52)}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;c.fillStyle='#f2c14e';c.fillText('Prove this',x,y-f*.62)}else{c.fillStyle=ok?'#d6ffc2':'#fff0c4';c.fillText(txt,x,y+f*.04)}});
   c.restore()}
  function end(){if(k){Object.assign(G,{x:k.x,z:k.z,yaw:k.yaw,run:k.run,walk:k.walk,cast:k.cast,act:k.act,rel:k.rel,mobs:k.mobs,fx:k.fx,parts:k.parts,haz:k.haz,E:k.E,t:k.tm});cam.yaw=k.cy;cam.pitch=k.cp;light(1);day=null}VFX.length=0;VFXF.length=0;VDEC.length=0;cam.shot=null;cam.cor=null;k=m=TH=null;sc='';n=0;needR=true}
- return{stage,paint,end,frames:()=>n}})();
+ return{stage,paint,end,bubbles,frames:()=>n}})();
 /* ====================================================================================================================
    CRAFTING (craft.js): what happens when a page of the spellbook is proved. party(): sparks over the finished page. CRAFT: the moment after
    Craft is pressed, shot live beside the lectern: the proof goes up into the light, the new tactic lands as a tile with its own spell going
@@ -3821,7 +3843,7 @@ function renderPainted(sciss){
  gl.useProgram(PM.p);gl.bindVertexArray(vaoMesh);gl.uniform4f(PM.u('uFlash'),0,0,0,0);gl.uniform1f(PM.u('uFogK'),0);gl.uniformMatrix4fv(PM.u('uM'),false,M4.t(e[0],0,e[2]));
  gl.depthFunc(gl.LEQUAL);gl.depthRange(1,1);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,MS.sky.o,MS.sky.n);gl.depthRange(0,1);gl.depthFunc(gl.LESS);gl.depthMask(true);
  gl.useProgram(PD.p);gl.bindVertexArray(vaoQuad);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniformMatrix4fv(PD.u('uVP'),false,VP);
- for(const[M,col,shape,soft]of DEC){gl.uniformMatrix4fv(PD.u('uM'),false,M);gl.uniform4fv(PD.u('uCol'),col);gl.uniform4fv(PD.u('uShape'),shape||[0,1,4,1]);gl.uniform1f(PD.u('uSoft'),soft?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+ for(const[M,col,shape,soft]of DEC){gl.uniformMatrix4fv(PD.u('uM'),false,M);gl.uniform4fv(PD.u('uCol'),col);gl.uniform4fv(PD.u('uShape'),shape||[0,1,4,1]);gl.uniform1f(PD.u('uSoft'),soft?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}if(cam.shot)STORY.bubbles(0);
  gl.disable(gl.BLEND);gl.depthMask(true);
  if(dynN){gl.useProgram(PB.p);gl.uniform1f(PB.u('uFogK'),0);gl.bindVertexArray(vaoDyn);gl.bindBuffer(gl.ARRAY_BUFFER,bufDyn);gl.bufferSubData(gl.ARRAY_BUFFER,0,dynData,0,dynN*13);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,dynN)}
  if(glowN){gl.useProgram(PW.p);gl.uniformMatrix4fv(PW.u('uVP'),false,VP);gl.uniform3f(PW.u('uR'),VIEW[0],VIEW[4],VIEW[8]);gl.uniform3f(PW.u('uU'),VIEW[1],VIEW[5],VIEW[9]);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
